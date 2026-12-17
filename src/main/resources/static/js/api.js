@@ -96,7 +96,7 @@ export async function request(method, path, body) {
         const errors = problem && problem.errors && typeof problem.errors === 'object' ? problem.errors : {};
         throw new ApiError({
             status: response.status,
-            title: problem?.title || response.statusText,
+            title: problem?.title || response.statusText || `HTTP ${response.status}`,
             detail: problem?.detail || '',
             fieldErrors: errors,
             problem,

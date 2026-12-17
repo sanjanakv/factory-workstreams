@@ -1,4 +1,4 @@
-import { el } from './ui.js';
+import { closeAllModals, el } from './ui.js';
 import * as dashboard from './views/dashboard.js';
 import * as contacts from './views/contacts.js';
 import * as contactDetail from './views/contact-detail.js';
@@ -22,7 +22,7 @@ const routes = [
 const DEFAULT_ROUTE = '#/dashboard';
 
 function currentPath() {
-    return location.hash.replace(/^#/, '');
+    return location.hash.replace(/^#/, '').replace(/(.)\/+$/, '$1');
 }
 
 function setActiveNav(nav) {
@@ -42,6 +42,7 @@ async function handleRoute({ focus = false } = {}) {
         return;
     }
 
+    closeAllModals();
     const outlet = document.getElementById('app');
     const root = el('div', { class: 'view' });
     outlet.replaceChildren(root);
@@ -59,6 +60,7 @@ async function handleRoute({ focus = false } = {}) {
     if (!route) {
         setActiveNav(null);
         document.title = 'Not found · CRM';
+        root.classList.add('not-found');
         root.append(
             el('h1', {}, 'Page not found'),
             el('p', {}, el('a', { href: DEFAULT_ROUTE }, 'Go to the dashboard')),
@@ -69,6 +71,7 @@ async function handleRoute({ focus = false } = {}) {
     setActiveNav(route.nav);
     document.title = `${route.title} · CRM`;
     if (focus) {
+        window.scrollTo(0, 0);
         outlet.focus({ preventScroll: true });
     }
 
@@ -82,6 +85,12 @@ async function handleRoute({ focus = false } = {}) {
         }
     }
 }
+
+// The skip link targets #app, which would otherwise change the hash and trigger the router.
+document.querySelector('.skip-link')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    document.getElementById('app')?.focus();
+});
 
 window.addEventListener('hashchange', () => handleRoute({ focus: true }));
 handleRoute();
