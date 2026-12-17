@@ -2,16 +2,28 @@ package com.example.crm.service;
 
 import com.example.crm.dto.ContactRequest;
 import com.example.crm.dto.ContactResponse;
+import com.example.crm.error.ConflictException;
+import com.example.crm.error.FieldValidationException;
+import com.example.crm.error.NotFoundException;
+import com.example.crm.model.Contact;
 import com.example.crm.repository.CompanyRepository;
 import com.example.crm.repository.ContactRepository;
 import com.example.crm.repository.DealRepository;
 import com.example.crm.repository.NoteRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 
+/**
+ * Writes run under repository locks so that check-then-act sequences (unique email, referential
+ * integrity) are atomic. Lock order across services: contacts, then companies; contacts, then
+ * deals, then notes.
+ */
 @Service
 public class ContactService {
+
+    private static final String RESOURCE = "Contact";
 
     private final ContactRepository contactRepository;
     private final CompanyRepository companyRepository;
@@ -31,12 +43,12 @@ public class ContactService {
      * full name ("First Last") or email contains it, case-insensitively.
      */
     public List<ContactResponse> findAll(String search) {
-        throw new UnsupportedOperationException("Workstream 1");
+        return contactRepository.search(search).stream().map(this::toResponse).toList();
     }
 
     /** @throws com.example.crm.error.NotFoundException if no contact has this id */
     public ContactResponse findById(Long id) {
-        throw new UnsupportedOperationException("Workstream 1");
+        return toResponse(getContact(id));
     }
 
     /**
@@ -46,7 +58,12 @@ public class ContactService {
      * @throws com.example.crm.error.ConflictException if another contact has the same email (case-insensitive)
      */
     public ContactResponse create(ContactRequest request) {
-        throw new UnsupportedOperationException("Workstream 1");
+        return contactRepository.callLocked(() -> {
+            validate(request, null);
+            Contact contact = new Contact(null, request.firstName(), request.lastName(), request.email(),
+                    request.phone(), request.companyId(), Instant.now());
+            return toResponse(contactRepository.save(contact));
+        });
     }
 
     /**
@@ -55,7 +72,13 @@ public class ContactService {
      * @throws com.example.crm.error.ConflictException if another contact has the same email (case-insensitive)
      */
     public ContactResponse update(Long id, ContactRequest request) {
-        throw new UnsupportedOperationException("Workstream 1");
+        return contactRepository.callLocked(() -> {
+            Contact existing = getContact(id);
+            validate(request, id);
+            Contact updated = new Contact(id, request.firstName(), request.lastName(), request.email(),
+                    request.phone(), request.companyId(), existing.getCreatedAt());
+            return toResponse(contactRepository.save(updated));
+        });
     }
 
     /**
@@ -63,6 +86,34 @@ public class ContactService {
      * @throws com.example.crm.error.ConflictException if any deal or note references the contact
      */
     public void delete(Long id) {
-        throw new UnsupportedOperationException("Workstream 1");
+        contactRepository.runLocked(() -> dealRepository.runLocked(() -> noteRepository.runLocked(() -> {
+            getContact(id);
+            boolean hasDeals = dealRepository.existsByContactId(id);
+            boolean hasNotes = noteRepository.existsByContactId(id);
+            if (hasDeals || hasNotes) {
+                String referencedBy = hasDeals && hasNotes ? "deals and notes" : hasDeals ? "deals" : "notes";
+                throw new ConflictException("Contact " + id + " cannot be deleted because " + referencedBy
+                        + " reference it");
+            }
+            contactRepository.deleteById(id);
+        })));
+    }
+
+    private void validate(ContactRequest request, Long selfId) {
+        Long companyId = request.companyId();
+        if (companyId != null && !companyRepository.existsById(companyId)) {
+            throw new FieldValidationException("companyId", "Company " + companyId + " does not exist");
+        }
+        if (contactRepository.existsByEmailIgnoreCase(request.email(), selfId)) {
+            throw new ConflictException("A contact with email " + request.email() + " already exists");
+        }
+    }
+
+    private Contact getContact(Long id) {
+        return contactRepository.findById(id).orElseThrow(() -> new NotFoundException(RESOURCE, id));
+    }
+
+    private ContactResponse toResponse(Contact contact) {
+        return ContactResponse.from(contact, companyRepository.findNameById(contact.getCompanyId()));
     }
 }
