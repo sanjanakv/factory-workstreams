@@ -21,9 +21,10 @@ export async function render(root) {
         el('option', { value: '' }, 'All contacts'));
     const summary = el('p', { class: 'board-summary' });
     const boardRegion = el('div', { class: 'board-region' });
+    const addButton = button('Add deal', () => openDealModal(null), { variant: 'primary' });
 
     root.append(
-        pageHeader('Deals', button('Add deal', () => openDealModal(null), { variant: 'primary' })),
+        pageHeader('Deals', addButton),
         el('div', { class: 'toolbar' },
             el('label', { for: 'deal-contact-filter' }, 'Contact'),
             filter,
@@ -51,6 +52,7 @@ export async function render(root) {
     /**
      * @param {{quiet?: boolean, focusDealId?: number}} [options] quiet keeps the current board
      *   visible while reloading; focusDealId moves focus to that deal's stage dropdown afterwards
+     * @returns {Promise<boolean>} true when this request rendered the board
      */
     async function load({ quiet = false, focusDealId } = {}) {
         const requestId = ++latestRequest;
@@ -65,15 +67,15 @@ export async function render(root) {
             deals = await listDeals({ contactId });
         } catch (err) {
             if (requestId !== latestRequest) {
-                return;
+                return false;
             }
             showErrorToast(err);
             boardRegion.removeAttribute('aria-busy');
             boardRegion.replaceChildren(renderLoadError(err, () => load()));
-            return;
+            return false;
         }
         if (requestId !== latestRequest) {
-            return;
+            return false;
         }
         boardRegion.removeAttribute('aria-busy');
         summary.textContent = `${dealCount(deals.length)} · ${formatCurrency(sumAmounts(deals))}`;
@@ -81,6 +83,7 @@ export async function render(root) {
         if (focusDealId !== undefined) {
             boardRegion.querySelector(`[data-deal-id="${focusDealId}"] .stage-select`)?.focus();
         }
+        return true;
     }
 
     function renderBoard(deals, filtered) {
@@ -103,15 +106,16 @@ export async function render(root) {
                     el('span', { class: 'kanban-total' }, formatCurrency(sumAmounts(deals))),
                 ),
             ),
-            deals.length
-                ? el('ul', { class: 'kanban-cards' }, deals.map(renderCard))
-                : el('p', { class: 'empty-state' }, filtered ? 'No deals for this contact.' : 'No deals'),
+            el('ul', { class: 'kanban-cards' },
+                deals.length
+                    ? deals.map(renderCard)
+                    : el('li', { class: 'empty-state' }, filtered ? 'No deals for this contact.' : 'No deals')),
         );
     }
 
     function renderCard(deal) {
         const selectId = `deal-stage-${deal.id}`;
-        const stageSelect = el('select', { id: selectId, class: 'stage-select' },
+        const stageSelect = el('select', { id: selectId, class: 'stage-select', 'aria-label': `Stage for ${deal.title}` },
             STAGES.map((stage) => el('option', { value: stage }, stageLabel(stage))));
         stageSelect.value = deal.stage;
         stageSelect.addEventListener('change', () => moveDeal(deal, stageSelect));
@@ -224,12 +228,21 @@ export async function render(root) {
             }
         }
         await load({ quiet: true });
+        addButton.focus();
     }
 
     filter.addEventListener('change', () => load());
 
-    const contactsRequest = listContacts()
-        .then((contacts) => fillFilter(sortByName(contacts)))
-        .catch(showErrorToast);
-    await Promise.all([load(), contactsRequest]);
+    const contactsRequest = listContacts().then(
+        (contacts) => {
+            fillFilter(sortByName(contacts));
+            return null;
+        },
+        (err) => err,
+    );
+    const [boardLoaded, contactsError] = await Promise.all([load(), contactsRequest]);
+    // When the board failed too, its own toast already reports the outage; one toast per failure.
+    if (contactsError && boardLoaded) {
+        showErrorToast(contactsError);
+    }
 }
