@@ -463,6 +463,17 @@ a.back-link:hover {
     background: var(--stage-color, var(--color-primary));
 }
 
+@media (min-width: 1024px) {
+    /* Total on its own row so the five stage cards are wide enough for full-size amounts. */
+    .stat-grid:has(> .stat-card-total) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .stat-card-total {
+        grid-column: 1 / -1;
+    }
+}
+
 .stat-card-total {
     background: var(--color-primary-soft);
     border-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
@@ -480,7 +491,7 @@ a.back-link:hover {
 .stat-value {
     margin: 0;
     /* Scales with the card so amounts like $1,234,567.89 stay on one line. */
-    font-size: clamp(0.95rem, 12cqi, var(--font-size-xl));
+    font-size: clamp(0.95rem, 12.5cqi, var(--font-size-xl));
     white-space: nowrap;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -857,6 +868,12 @@ input[type="search"] {
     min-width: 0;
 }
 
+/* Long unbroken values may break anywhere so the table fits instead of scrolling. */
+.table [data-column="email"],
+.table [data-column="website"] {
+    overflow-wrap: anywhere;
+}
+
 .nowrap,
 .table [data-column="phone"],
 .table [data-column="added"],
@@ -958,6 +975,34 @@ div.error-state p {
     overflow-x: auto;
     padding-bottom: var(--space-2);
     scroll-snap-type: x proximity;
+}
+
+/* Scroll hint: fade the right edge while more columns are off-screen. Browsers without
+   scroll-driven animations simply show no fade; when the board does not overflow the
+   scroll timeline is inactive and the fade stays at 0. */
+@property --kanban-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll()) {
+    .kanban {
+        mask-image: linear-gradient(to left, transparent, #000 var(--kanban-fade));
+        animation: kanban-fade linear both;
+        animation-timeline: scroll(self inline);
+    }
+}
+
+@keyframes kanban-fade {
+    0%,
+    90% {
+        --kanban-fade: 3rem;
+    }
+
+    100% {
+        --kanban-fade: 0px;
+    }
 }
 
 .kanban-column {
