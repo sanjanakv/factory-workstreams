@@ -23,8 +23,9 @@ function websiteCell(company) {
  */
 export async function render(root) {
     const listRegion = el('div', { class: 'list-region' });
+    const addButton = button('Add company', () => openCompanyModal(null), { variant: 'primary' });
     root.append(
-        pageHeader('Companies', button('Add company', () => openCompanyModal(null), { variant: 'primary' })),
+        pageHeader('Companies', addButton),
         listRegion,
     );
 
@@ -92,6 +93,8 @@ export async function render(root) {
             }
         }
         await load();
+        // The deleted row's button is gone; keep keyboard focus on the page instead of <body>.
+        addButton.focus();
     }
 
     await load();

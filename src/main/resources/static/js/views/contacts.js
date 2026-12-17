@@ -17,9 +17,10 @@ export async function render(root) {
         autocomplete: 'off',
     });
     const listRegion = el('div', { class: 'list-region' });
+    const addButton = button('Add contact', () => openContactModal({ onSaved: () => load() }), { variant: 'primary' });
 
     root.append(
-        pageHeader('Contacts', button('Add contact', () => openContactModal({ onSaved: () => load() }), { variant: 'primary' })),
+        pageHeader('Contacts', addButton),
         el('div', { class: 'toolbar', role: 'search' },
             el('label', { for: 'contact-search', class: 'visually-hidden' }, 'Search contacts'),
             searchInput,
@@ -88,6 +89,8 @@ export async function render(root) {
             }
         }
         await load();
+        // The deleted row's button is gone; keep keyboard focus on the page instead of <body>.
+        addButton.focus();
     }
 
     searchInput.addEventListener('input', debounce(() => load(), 300));
