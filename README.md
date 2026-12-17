@@ -752,28 +752,38 @@ curl -s -X POST $BASE/companies -H 'Content-Type: application/json' -d '{"name":
 
 ## Using the web UI
 
-Open <http://localhost:8080/>. The header has links to the four main views; the address bar shows
-the current view as a hash route, so the browser's back and forward buttons and bookmarks work.
-The layout works on a phone, every form field has a label, and modals close with Escape.
+Open <http://localhost:8080/>. The header links to the four main views. Each view has its own hash
+route (for example `#/deals`), so the browser's back and forward buttons and bookmarks work, and an
+unknown route shows "Page not found". The layout works on a phone, every form field has a label, and
+modals close with Escape, the close button or a click on the backdrop.
 
-- **Dashboard** (`#/dashboard`): one card per pipeline stage (Lead, Qualified, Proposal, Won, Lost)
-  with the number of deals and their total amount, from `GET /api/v1/reports/pipeline`.
-- **Contacts** (`#/contacts`): a table of contacts with their company name. Type in the search box
-  to filter by name or email (it waits until you stop typing). **Add contact** opens a form in a
-  modal; each row has **Edit** and **Delete** (delete asks for confirmation). Click a name to open
-  the contact.
-- **Contact detail** (`#/contacts/:id`): the contact's details, the deals for that contact, and a
-  notes timeline (newest first) with a form to add a note.
-- **Companies** (`#/companies`): a table of companies with add, edit and delete.
-- **Deals** (`#/deals`): a board with one column per stage. Change a deal's stage with the dropdown on
-  its card; the card moves to the new column. **Add deal** and **Edit** open a modal form. Use the
-  contact filter to show only one contact's deals.
+- **Dashboard** (`#/dashboard`): an "All deals" card with the total number and amount of deals,
+  then one card per stage (Lead, Qualified, Proposal, Won, Lost) with its deal count and total
+  amount, from `GET /api/v1/reports/pipeline`. With no deals it links to the Deals view.
+- **Contacts** (`#/contacts`): a table with name, email, phone, company name and actions. Type in
+  the search box to filter by name or email; the list updates shortly after you stop typing.
+  **Add contact** opens a form in a modal (the company is picked from a list, or "No company").
+  Each row has **Edit** and **Delete**; delete asks for confirmation. Click a name to open the contact.
+- **Contact detail** (`#/contacts/:id`): the contact's email, phone, company and creation date, with
+  **Edit** and **Delete** buttons; a table of their deals (title, stage, amount, last update); and a
+  notes timeline, newest first, under an **Add note** form.
+- **Companies** (`#/companies`): a table with name, industry, website and creation date, plus
+  **Add company**, **Edit** and **Delete**.
+- **Deals** (`#/deals`): a board with one column per stage, each showing its deal count and total.
+  Every card shows the title, amount and contact (a link to the contact), a **Stage** dropdown, and
+  **Edit** and **Delete**. Picking another stage in the dropdown moves the deal (`PATCH
+  /deals/{id}/stage`) and the card moves to that column. The **Contact** filter above the board shows
+  one contact's deals, with a count and total for the filtered set; **Add deal** then starts with that
+  contact already selected.
 
-Validation errors from the server appear next to the matching form field (for example "must be a
-well-formed email address" under Email). Other errors, such as a duplicate email (409), deleting a
-company that still has contacts (409), a record that no longer exists (404) or a lost connection,
-appear as toast messages. Every list shows a loading message while it loads and a short message when
-it is empty.
+Forms check required fields and formats in the browser before sending, so most mistakes (an empty
+required field, an email without `@`) are shown under the field straight away. When the server
+rejects a value the browser accepted, its message appears under the same field instead; for example,
+an email whose part before the `@` is longer than 64 characters gets "must be a well-formed email
+address" under Email. Other errors appear as toast messages in the corner: a duplicate email ("A
+contact with email … already exists", 409), deleting a contact that has deals or notes, or a company
+that still has contacts (409), a record that no longer exists (404), or a lost connection. Every
+list shows a loading message while it loads and a short message when it is empty.
 
 ## Architecture
 
@@ -800,8 +810,9 @@ src/main/resources/static/   the web UI (index.html, css/, js/)
   for deleting a company or contact that is still referenced.
 - **Static UI.** Spring Boot serves `static/` as-is. `js/app.js` is a hash router
   (`#/dashboard`, `#/contacts`, `#/contacts/:id`, `#/companies`, `#/deals`) that renders one view
-  module from `js/views/` at a time. `js/api.js` wraps `fetch` and turns ProblemDetail responses
-  into `ApiError`s; `js/ui.js` has the shared table, modal, form, toast and formatting helpers.
+  module from `js/views/` at a time (`views/common.js` and `views/contact-form.js` hold code the
+  views share, such as the form modal and the contact form). `js/api.js` wraps `fetch` and turns
+  ProblemDetail responses into `ApiError`s; `js/ui.js` has the shared table, modal, form, toast and formatting helpers.
   User text is always inserted as text nodes, never as raw HTML.
 
 ## Future extensions (not built)
