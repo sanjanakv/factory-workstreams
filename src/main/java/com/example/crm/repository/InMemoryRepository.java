@@ -9,7 +9,9 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Thread-safe in-memory store keyed by id. Ids come from an {@link AtomicLong} starting at 1.
@@ -21,6 +23,7 @@ public abstract class InMemoryRepository<T extends Identifiable> {
 
     private final ConcurrentMap<Long, T> store = new ConcurrentHashMap<>();
     private final AtomicLong sequence = new AtomicLong();
+    private final ReentrantLock writeLock = new ReentrantLock();
 
     /**
      * Inserts the entity, assigning the next id when its id is null; otherwise inserts or replaces
@@ -73,5 +76,28 @@ public abstract class InMemoryRepository<T extends Identifiable> {
     /** Removes all entities. Does not reset the id sequence. */
     public void deleteAll() {
         store.clear();
+    }
+
+    /**
+     * Runs a check-then-act sequence while holding this repository's write lock, so that other
+     * locked sequences on the same repository cannot interleave with it. Reentrant; reads do not
+     * take the lock. Callers that need several repository locks must acquire them in a consistent
+     * order to avoid deadlock.
+     */
+    public <R> R callLocked(Supplier<R> action) {
+        writeLock.lock();
+        try {
+            return action.get();
+        } finally {
+            writeLock.unlock();
+        }
+    }
+
+    /** Like {@link #callLocked(Supplier)} for actions without a result. */
+    public void runLocked(Runnable action) {
+        callLocked(() -> {
+            action.run();
+            return null;
+        });
     }
 }
