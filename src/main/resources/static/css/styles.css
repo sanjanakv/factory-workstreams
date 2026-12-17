@@ -399,6 +399,12 @@ a.back-link:hover {
     margin-bottom: var(--space-4);
 }
 
+.pipeline-region {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
 .contact-detail {
     display: flex;
     flex-direction: column;
@@ -435,6 +441,7 @@ a.back-link:hover {
 }
 
 .stat-card {
+    container-type: inline-size;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -472,8 +479,9 @@ a.back-link:hover {
 
 .stat-value {
     margin: 0;
-    font-size: var(--font-size-xl);
-    overflow-wrap: anywhere;
+    /* Scales with the card so amounts like $1,234,567.89 stay on one line. */
+    font-size: clamp(0.95rem, 12cqi, var(--font-size-xl));
+    white-space: nowrap;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
@@ -794,7 +802,13 @@ input[type="search"] {
 
 .table-wrap {
     overflow-x: auto;
-    background: var(--color-surface);
+    /* CSS-only scroll hint: edge shadows appear only while there is more to scroll that way. */
+    background:
+        linear-gradient(to right, var(--color-surface) 30%, rgb(255 255 255 / 0)) left center / 2.5rem 100% no-repeat local,
+        linear-gradient(to left, var(--color-surface) 30%, rgb(255 255 255 / 0)) right center / 2.5rem 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, rgb(17 22 38 / 0.18), transparent) left center / 0.875rem 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, rgb(17 22 38 / 0.18), transparent) right center / 0.875rem 100% no-repeat scroll,
+        var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-sm);
@@ -841,6 +855,14 @@ input[type="search"] {
 .table td.numeric,
 .table td.col-num {
     min-width: 0;
+}
+
+.nowrap,
+.table [data-column="phone"],
+.table [data-column="added"],
+.table [data-column="created"],
+.table [data-column="updated"] {
+    white-space: nowrap;
 }
 
 .col-num,
@@ -951,10 +973,9 @@ div.error-state p {
 
 .kanban-column-header {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-1) var(--space-2);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--color-border);
 }

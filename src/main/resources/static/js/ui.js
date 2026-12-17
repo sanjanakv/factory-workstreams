@@ -94,7 +94,8 @@ function uid(prefix) {
  * Builds a table, or an empty state when rows is empty.
  * @param {object} options
  * @param {{header: string, key?: string, render?: (row: object) => (Node|string|number|null), className?: string}[]} options.columns
- *   cell content is render(row) if given, else row[key] as text
+ *   cell content is render(row) if given, else row[key] as text; th/td get data-column = key,
+ *   else the header slugified (e.g. "phone"), as a styling hook
  * @param {object[]} options.rows
  * @param {string} [options.emptyMessage] shown via renderEmpty when rows is empty
  * @param {string} [options.caption] visually hidden table caption for screen readers
@@ -105,6 +106,8 @@ export function renderTable({ columns, rows, emptyMessage = 'Nothing here yet.',
         return renderEmpty(emptyMessage);
     }
 
+    const columnId = (column) => column.key
+        ?? (String(column.header ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || null);
     const cell = (column, row) => {
         const content = column.render ? column.render(row) : row[column.key];
         return content === null || content === undefined ? '' : content;
@@ -114,10 +117,10 @@ export function renderTable({ columns, rows, emptyMessage = 'Nothing here yet.',
         caption ? el('caption', { class: 'visually-hidden' }, caption) : null,
         el('thead', {},
             el('tr', {}, columns.map((column) =>
-                el('th', { scope: 'col', class: column.className }, column.header ?? '')))),
+                el('th', { scope: 'col', class: column.className, 'data-column': columnId(column) }, column.header ?? '')))),
         el('tbody', {}, rows.map((row) =>
             el('tr', {}, columns.map((column) =>
-                el('td', { class: column.className }, cell(column, row)))))),
+                el('td', { class: column.className, 'data-column': columnId(column) }, cell(column, row)))))),
     );
 
     // Focusable so keyboard users can scroll the table horizontally on narrow screens.
