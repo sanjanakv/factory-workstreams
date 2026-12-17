@@ -427,7 +427,7 @@ a.back-link:hover {
 /* Dashboard stat cards */
 .stat-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
     gap: var(--space-4);
     margin: 0;
     padding: 0;
@@ -435,12 +435,12 @@ a.back-link:hover {
 }
 
 .stat-card {
-    --stage-color: var(--color-primary);
     position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding: var(--space-4) var(--space-5);
+    padding: var(--space-4);
+    padding-left: calc(var(--space-4) + 4px);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -453,7 +453,7 @@ a.back-link:hover {
     position: absolute;
     inset: 0 auto 0 0;
     width: 4px;
-    background: var(--stage-color);
+    background: var(--stage-color, var(--color-primary));
 }
 
 .stat-card-total {
@@ -472,7 +472,8 @@ a.back-link:hover {
 
 .stat-value {
     margin: 0;
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-xl);
+    overflow-wrap: anywhere;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
@@ -494,7 +495,6 @@ a.back-link:hover {
 [data-stage="LOST"] { --stage-color: var(--stage-lost); }
 
 .badge {
-    --stage-color: var(--color-text-muted);
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
@@ -509,14 +509,17 @@ a.back-link:hover {
 }
 
 .stage-badge {
-    --stage-color: var(--color-text-muted);
-    border: 1px solid color-mix(in srgb, var(--stage-color) 35%, transparent);
-    background: color-mix(in srgb, var(--stage-color) 10%, var(--color-surface));
-    color: var(--stage-color);
-}
-
-.stage-badge[data-stage] {
-    --stage-color: inherit;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem var(--space-2);
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-xs);
+    font-weight: 650;
+    line-height: 1.5;
+    white-space: nowrap;
+    border: 1px solid color-mix(in srgb, var(--stage-color, var(--color-text-muted)) 35%, transparent);
+    background: color-mix(in srgb, var(--stage-color, var(--color-text-muted)) 10%, var(--color-surface));
+    color: var(--stage-color, var(--color-text-muted));
 }
 
 .stage-badge[data-stage="LEAD"] { --stage-color: var(--stage-lead); }
@@ -776,6 +779,10 @@ input[type="search"] {
     padding-top: var(--space-2);
 }
 
+.note-form {
+    margin-bottom: var(--space-5);
+}
+
 /* Inline form, e.g. the add-note form */
 .inline-form {
     display: flex;
@@ -826,7 +833,14 @@ input[type="search"] {
 }
 
 .table td {
-    overflow-wrap: anywhere;
+    min-width: 6rem;
+}
+
+.table td.col-actions,
+.table td.table-actions,
+.table td.numeric,
+.table td.col-num {
+    min-width: 0;
 }
 
 .col-num,
@@ -917,7 +931,7 @@ div.error-state p {
 
 .kanban {
     display: grid;
-    grid-template-columns: repeat(5, minmax(14rem, 1fr));
+    grid-template-columns: repeat(5, minmax(12.5rem, 1fr));
     gap: var(--space-4);
     overflow-x: auto;
     padding-bottom: var(--space-2);
@@ -925,13 +939,12 @@ div.error-state p {
 }
 
 .kanban-column {
-    --stage-color: var(--color-primary);
     display: flex;
     flex-direction: column;
     min-width: 0;
     background: var(--color-surface-muted);
     border: 1px solid var(--color-border);
-    border-top: 4px solid var(--stage-color);
+    border-top: 4px solid var(--stage-color, var(--color-primary));
     border-radius: var(--radius-lg);
     scroll-snap-align: start;
 }
@@ -953,10 +966,6 @@ div.error-state p {
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
-}
-
-.kanban-count + .kanban-total::before {
-    content: " · ";
 }
 
 .kanban-cards > .empty-state {
@@ -1342,6 +1351,15 @@ div.error-state p {
         overflow-x: auto;
         margin: 0 calc(-1 * var(--space-3));
         padding: var(--space-1) var(--space-3) var(--space-2);
+    }
+
+    .app-nav ul {
+        gap: 0;
+    }
+
+    .app-nav a {
+        padding: var(--space-2);
+        font-size: var(--font-size-sm);
     }
 
     .app-main {
