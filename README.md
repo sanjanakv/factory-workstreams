@@ -776,12 +776,14 @@ modals close with Escape, the close button or a click on the backdrop.
   one contact's deals, with a count and total for the filtered set; **Add deal** then starts with that
   contact already selected.
 
-Forms check required fields and formats before sending. Validation errors returned by the server
-also appear under the matching field (for example "must be a well-formed email address" under
-Email). Other errors appear as toast messages in the corner: a duplicate email ("A contact with
-email … already exists"), deleting a contact that has deals or notes, or a company that still has
-contacts (409), a record that no longer exists (404), or a lost connection. Every list shows a
-loading message while it loads and a short message when it is empty.
+Forms check required fields and formats in the browser before sending, so most mistakes (an empty
+required field, an email without `@`) are shown under the field straight away. When the server
+rejects a value the browser accepted, its message appears under the same field instead; for example,
+an email whose part before the `@` is longer than 64 characters gets "must be a well-formed email
+address" under Email. Other errors appear as toast messages in the corner: a duplicate email ("A
+contact with email … already exists", 409), deleting a contact that has deals or notes, or a company
+that still has contacts (409), a record that no longer exists (404), or a lost connection. Every
+list shows a loading message while it loads and a short message when it is empty.
 
 ## Architecture
 
