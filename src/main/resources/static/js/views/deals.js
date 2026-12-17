@@ -36,7 +36,7 @@ export async function render(root) {
         const selected = filter.value;
         filter.replaceChildren(
             el('option', { value: '' }, 'All contacts'),
-            contacts.map((c) => el('option', { value: String(c.id) }, fullName(c))),
+            ...contacts.map((c) => el('option', { value: String(c.id) }, fullName(c))),
         );
         // Keep the current choice when it still exists; otherwise fall back to all contacts.
         filter.value = selected;
@@ -175,6 +175,7 @@ export async function render(root) {
                     name: 'stage',
                     label: 'Stage',
                     type: 'select',
+                    required: true,
                     options: STAGES.map((stage) => ({ value: stage, label: stageLabel(stage) })),
                 },
                 {

@@ -46,15 +46,14 @@ export async function render(root) {
             totalAmount: summary.totalAmount,
             stage: summary.stage,
         }));
-        region.replaceChildren(
-            el('ul', { class: 'stat-grid' },
-                statCard({ label: 'All deals', count: report.totalCount, totalAmount: report.totalAmount }),
-                cards,
-            ),
-            report.totalCount === 0
-                ? el('p', { class: 'empty-state' }, 'No deals yet. ', el('a', { href: '#/deals' }, 'Add your first deal'), '.')
-                : null,
-        );
+        region.replaceChildren(el('ul', { class: 'stat-grid' },
+            statCard({ label: 'All deals', count: report.totalCount, totalAmount: report.totalAmount }),
+            cards,
+        ));
+        if (report.totalCount === 0) {
+            region.append(el('p', { class: 'empty-state' },
+                'No deals yet. ', el('a', { href: '#/deals' }, 'Add your first deal'), '.'));
+        }
     }
 
     await load();
