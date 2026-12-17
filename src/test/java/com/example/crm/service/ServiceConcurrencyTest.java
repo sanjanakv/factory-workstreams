@@ -1,10 +1,14 @@
 package com.example.crm.service;
 
+import com.example.crm.dto.CompanyRequest;
 import com.example.crm.dto.ContactRequest;
 import com.example.crm.dto.ContactResponse;
 import com.example.crm.dto.DealRequest;
 import com.example.crm.dto.DealResponse;
+import com.example.crm.dto.NoteRequest;
 import com.example.crm.error.ConflictException;
+import com.example.crm.error.FieldValidationException;
+import com.example.crm.error.NotFoundException;
 import com.example.crm.model.Stage;
 import com.example.crm.support.Concurrently;
 import com.example.crm.support.Concurrently.Outcome;
@@ -104,6 +108,37 @@ class ServiceConcurrencyTest {
         assertThat(f.dealService.findAll(Stage.WON, null)).hasSize(dealIds.size() / 2);
         assertThat(f.dealService.findAll(Stage.LOST, null)).hasSize(dealIds.size() / 2);
         assertThat(f.pipelineReportService.getPipelineReport().totalCount()).isEqualTo(dealIds.size());
+    }
+
+    @Test
+    void racingDeletesAndNewReferencesNeverLeaveOrphans() {
+        ServiceFixture f = new ServiceFixture();
+        for (int round = 0; round < 200; round++) {
+            Long companyId = f.companyService.create(new CompanyRequest("C" + round, null, null)).id();
+            Long targetId = f.contactService.create(
+                    new ContactRequest("T", "U", "t" + round + "@example.com", null, null)).id();
+            String email = "n" + round + "@example.com";
+            List<Runnable> actions = List.of(
+                    () -> f.companyService.delete(companyId),
+                    () -> f.contactService.create(new ContactRequest("N", "M", email, null, companyId)),
+                    () -> f.contactService.delete(targetId),
+                    () -> f.dealService.create(new DealRequest("d", BigDecimal.ONE, null, targetId)),
+                    () -> f.noteService.create(new NoteRequest(targetId, "n")));
+
+            List<Outcome<Boolean>> outcomes = Concurrently.run(actions.size(), i -> {
+                actions.get(i).run();
+                return true;
+            });
+
+            assertThat(outcomes).filteredOn(o -> !o.succeeded()).allSatisfy(o -> assertThat(o.error())
+                    .isInstanceOfAny(ConflictException.class, FieldValidationException.class, NotFoundException.class));
+        }
+        f.contactRepository.findAll().forEach(c -> assertThat(c.getCompanyId() == null
+                || f.companyRepository.existsById(c.getCompanyId())).as("company of contact %d", c.getId()).isTrue());
+        f.dealRepository.findAll().forEach(d -> assertThat(f.contactRepository.existsById(d.getContactId()))
+                .as("contact of deal %d", d.getId()).isTrue());
+        f.noteRepository.findAll().forEach(n -> assertThat(f.contactRepository.existsById(n.getContactId()))
+                .as("contact of note %d", n.getId()).isTrue());
     }
 
     private static void assertExactlyOneWinner(List<Outcome<ContactResponse>> outcomes, String label) {
